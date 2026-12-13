@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+/covid-summary-api
+/coverage.out
+*.test
+.DS_Store
