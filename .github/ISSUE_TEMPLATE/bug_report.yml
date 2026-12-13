@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a reproducible problem with the API, build or documentation.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Use synthetic case records and remove tokens, signed URLs and personal information.
+        [Report a vulnerability privately](https://github.com/thirathawat/covid-summary-api/security/advisories/new).
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment
+      description: Include the commit SHA and whether you used Go or Docker.
+    validations:
+      required: false
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the request or command. For counting errors, add the smallest synthetic feed that reproduces the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What status, counts or output did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the response or error with sensitive values removed.
+    validations:
+      required: true
