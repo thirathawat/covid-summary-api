@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: COVID-19 Summary API
+  version: 1.0.0
+  description: Aggregated case counts from the configured feed.
+paths:
+  /:
+    parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IfNoneMatch'
+    get:
+      operationId: getServiceInfo
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: Service identity
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    enum: [COVID API]
+    head:
+      operationId: headServiceInfo
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: Service identity headers
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+  /healthz:
+    parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IfNoneMatch'
+    get:
+      operationId: getHealth
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: The process can serve HTTP requests independently of the feed.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum: [OK]
+    head:
+      operationId: headHealth
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: Liveness headers
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+  /covid/summary:
+    parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IfNoneMatch'
+    get:
+      operationId: getSummary
+      description: Fetch the case feed and return only groups with at least one case.
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: Case counts by province and age group
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+              example:
+                Province: {Bangkok: 2}
+                AgeGroup: {'0-30': 1, '31-60': 1, 'N/A': 1}
+        '503':
+          description: The service could not retrieve or process the feed.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, timestamp]
+                properties:
+                  message:
+                    type: string
+                    enum: [failed to fetch COVID data]
+                  timestamp:
+                    type: integer
+                    format: int64
+                    description: Unix time of the failure in seconds.
+    head:
+      operationId: headSummary
+      description: Fetch and validate the feed without returning a response body.
+      responses:
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '200':
+          description: Summary headers
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+        '503':
+          description: The service could not retrieve or process the feed.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+components:
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      description: Only the wildcard matches because the service does not emit ETags.
+      schema:
+        type: string
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: The wildcard returns 304 when a representation is available.
+      schema:
+        type: string
+  responses:
+    NotModified:
+      description: The representation matches the If-None-Match wildcard.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+    PreconditionFailed:
+      description: The If-Match condition did not match the representation.
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/NoStore'
+  headers:
+    NoStore:
+      required: true
+      schema:
+        type: string
+        enum: [no-store]
+  schemas:
+    Count:
+      type: integer
+      minimum: 1
+    Summary:
+      type: object
+      required: [Province, AgeGroup]
+      properties:
+        Province:
+          type: object
+          description: Cases with a province ID and name, grouped by display name.
+          additionalProperties:
+            $ref: '#/components/schemas/Count'
+        AgeGroup:
+          type: object
+          additionalProperties: false
+          description: Ages 1 to 30 use 0-30. Missing, null and nonpositive ages use N/A.
+          properties:
+            '0-30':
+              $ref: '#/components/schemas/Count'
+            '31-60':
+              $ref: '#/components/schemas/Count'
+            '61+':
+              $ref: '#/components/schemas/Count'
+            'N/A':
+              $ref: '#/components/schemas/Count'
